@@ -14,6 +14,8 @@
 //! handshake deterministic-testable. The caller (or a future `gnet-rand`)
 //! is responsible for supplying fresh, secret ephemerals.
 
+use alloc::{vec, vec::Vec};
+
 use crate::cipher_state::CipherState;
 use crate::replay::ReplayWindow;
 use crate::symmetric_state::SymmetricState;

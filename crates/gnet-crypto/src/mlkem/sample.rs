@@ -63,10 +63,10 @@ pub fn sample_ntt_x4(seeds: [&[u8]; 4]) -> [[i16; 256]; 4] {
     }
     #[cfg(not(target_arch = "aarch64"))]
     {
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
         {
-            if std::is_x86_feature_detected!("avx2") {
-                // SAFETY: AVX2 just runtime-detected.
+            if crate::has_avx2() {
+                // SAFETY: has_avx2() confirmed AVX2 (runtime or compile time).
                 return unsafe { sample_ntt_x4_avx2(seeds) };
             }
         }
@@ -83,6 +83,10 @@ pub fn sample_ntt_x4(seeds: [&[u8]; 4]) -> [[i16; 256]; 4] {
 /// fast paths. The closure produces the next 168-byte block per stream;
 /// the inner logic is bit-identical to four serial `sample_ntt` calls
 /// because the underlying SHAKE128 byte stream is identical per seed.
+#[cfg(any(
+    target_arch = "aarch64",
+    all(target_arch = "x86_64", target_feature = "sse2")
+))]
 fn sample_ntt_x4_with<F>(mut next_block: F) -> [[i16; 256]; 4]
 where
     F: FnMut(&mut [[u8; crate::sha3::SHAKE128_RATE]; 4]),
@@ -132,7 +136,7 @@ fn sample_ntt_x4_neon(seeds: [&[u8]; 4]) -> [[i16; 256]; 4] {
 ///
 /// # Safety
 /// CPU must support AVX2.
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[target_feature(enable = "avx2")]
 unsafe fn sample_ntt_x4_avx2(seeds: [&[u8]; 4]) -> [[i16; 256]; 4] {
     use crate::sha3::avx2_x4::ShakeState4Avx2;

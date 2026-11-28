@@ -21,6 +21,8 @@
 //! the bottom of this file (under `#[cfg(test)]`) pins **our** wire stream
 //! against accidental drift between releases.
 
+use alloc::{vec, vec::Vec};
+
 use crate::handshake::Transport;
 use crate::symmetric_state::SymmetricState;
 use gnet_crypto::{mlkem, x25519};

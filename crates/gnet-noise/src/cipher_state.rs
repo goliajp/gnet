@@ -1,6 +1,8 @@
 //! Noise `CipherState` — an AEAD key plus a monotonic nonce counter
 //! (Noise Protocol Framework §5.1), instantiated with ChaCha20-Poly1305.
 
+use alloc::vec::Vec;
+
 use gnet_crypto::aead;
 
 const TAG_LEN: usize = 16;

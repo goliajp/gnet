@@ -5,6 +5,8 @@
 //! (the RFC uses SHA-2), so correctness here rests on the KAT-verified
 //! [`blake2s`] plus a structural HMAC test and HKDF property tests.
 
+use alloc::{vec, vec::Vec};
+
 use crate::blake2s;
 
 const HASH_LEN: usize = 32;

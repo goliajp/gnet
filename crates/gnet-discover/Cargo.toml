@@ -29,7 +29,7 @@ thiserror.workspace = true
 tracing.workspace = true
 gnet-rand.workspace = true
 gnet-hex.workspace = true
-gnet-crypto.workspace = true
+gnet-crypto = { workspace = true, features = ["std"] }
 gnet-discover-schema.workspace = true
 sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "macros"] }
 uuid.workspace = true

@@ -7,6 +7,8 @@
 //! into a single exactly-sized `Vec`, and intermediate polynomial/vector
 //! arithmetic uses the in-place ops in [`super::poly`].
 
+use alloc::{vec, vec::Vec};
+
 use super::ntt;
 use super::poly::{
     K, Poly, PolyVec, add_in_place, dot_into, gen_matrix, polyvec_ntt_in_place, reduce_in_place,

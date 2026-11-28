@@ -14,6 +14,11 @@ categories = ["cryptography", "no-std"]
 # and validated against its published RFC / NIST known-answer vectors.
 [dependencies]
 
+[features]
+default = ["std"]
+# runtime CPU detection for the AVX2 paths; without it the crate is no_std + alloc
+std = []
+
 [lints]
 workspace = true
 

@@ -4,6 +4,8 @@
 //! where the AEAD's authentication tag is compared in constant time on
 //! `open`.
 
+use alloc::vec::Vec;
+
 use crate::{chacha20, poly1305};
 
 /// AEAD key length (bytes).

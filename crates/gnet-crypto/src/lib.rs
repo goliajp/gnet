@@ -1,3 +1,5 @@
+#![cfg_attr(not(any(feature = "std", test)), no_std)]
+
 //! `gnet-crypto` — zero-dependency, pure-Rust cryptographic core for the
 //! gnet overlay. **No external crates, by design.** Every primitive is
 //! validated against its published known-answer test vectors and written
@@ -40,6 +42,15 @@
 //! );
 //! ```
 
+//! # Features
+//!
+//! - `std` (default): x86_64 picks the AVX2 paths by runtime CPU detection.
+//!   Without it the crate is `#![no_std]` (it still needs `alloc` for the
+//!   `Vec`-returning APIs) and AVX2 is chosen at compile time from
+//!   `target_feature` (e.g. `-C target-feature=+avx2`); NEON on aarch64 is
+//!   unaffected. The crate never reads randomness or time: keys, seeds and
+//!   nonces come from the caller.
+
 // `unsafe` is permitted only in clearly-marked SIMD acceleration paths
 // (each with a `// SAFETY:` note and guarded by KAT + differential tests
 // against the portable scalar reference). All field / MAC / hash arithmetic
@@ -53,3 +64,20 @@ pub mod mlkem;
 pub mod poly1305;
 pub mod sha3;
 pub mod x25519;
+
+extern crate alloc;
+
+/// Whether the AVX2 paths may run: detected at runtime with `std`, fixed at
+/// compile time from `target_feature` without it.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[inline(always)]
+pub(crate) fn has_avx2() -> bool {
+    #[cfg(feature = "std")]
+    {
+        std::is_x86_feature_detected!("avx2")
+    }
+    #[cfg(not(feature = "std"))]
+    {
+        cfg!(target_feature = "avx2")
+    }
+}

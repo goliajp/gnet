@@ -1,3 +1,5 @@
+#![cfg_attr(not(any(feature = "std", test)), no_std)]
+
 //! `gnet-noise` — the Noise_IK handshake (the pattern WireGuard uses) for
 //! the gnet overlay. No external dependencies: built entirely on the
 //! in-house [`gnet_crypto`] primitives.
@@ -10,6 +12,12 @@
 //! - [`handshake`] — the Noise_IK initiator / responder state machines
 //!
 //! Ephemeral keys are injected by the caller (no RNG dependency here).
+//!
+//! # Features
+//!
+//! - `std` (default): forwards to `gnet-crypto/std` (runtime AVX2 detection).
+//!   Without it the crate is `#![no_std]` and needs only `alloc`; nothing in
+//!   it reads randomness or time.
 //!
 //! # Example
 //!
@@ -37,6 +45,8 @@
 //! let ct = initiator_tp.send.encrypt_with_ad(b"", b"ping");
 //! assert_eq!(responder_tp.recv.decrypt_with_ad(b"", &ct).unwrap(), b"ping".to_vec());
 //! ```
+
+extern crate alloc;
 
 pub mod cipher_state;
 pub mod handshake;

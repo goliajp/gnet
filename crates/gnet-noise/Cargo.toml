@@ -12,7 +12,12 @@ categories = ["cryptography", "network-programming"]
 
 # only in-house crate(s); no crates.io dependencies.
 [dependencies]
-gnet-crypto.workspace = true
+gnet-crypto = { workspace = true, default-features = false }
+
+[features]
+default = ["std"]
+# without it the crate is no_std + alloc
+std = ["gnet-crypto/std"]
 
 # dev-only: the frozen hybrid-handshake KAT uses gnet-hex to dump expected
 # transcript bytes in a human-readable form. Not exposed to consumers.

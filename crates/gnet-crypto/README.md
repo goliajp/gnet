@@ -15,6 +15,20 @@ vectors**; nothing is pulled from crates.io.
 cargo add gnet-crypto
 ```
 
+### `no_std`
+
+The default `std` feature only adds runtime CPU detection for the x86_64 AVX2
+paths. Without it the crate is `#![no_std]` and needs just `alloc`:
+
+```toml
+gnet-crypto = { version = "1", default-features = false }
+```
+
+Without `std`, AVX2 is used only when the build enables it
+(`-C target-feature=+avx2`); otherwise x86_64 takes the SSE2 / scalar path.
+aarch64 NEON is chosen at compile time either way. The crate never reads
+randomness or the clock: keys, seeds and nonces come from the caller.
+
 ## Primitives
 
 | Module | Primitive | Spec | Notes |

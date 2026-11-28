@@ -5,11 +5,11 @@
 //! bulk four blocks at a time with NEON (private `neon` module); the tail and
 //! all other targets use the scalar [`block`] function.
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 mod avx2;
 #[cfg(target_arch = "aarch64")]
 mod neon;
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 mod sse2;
 
 /// First four state words: the ASCII constant `"expand 32-byte k"` read as
@@ -98,11 +98,11 @@ pub fn apply_keystream(key: &[u8; 32], counter: u32, nonce: &[u8; 12], data: &mu
         }
     }
 
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     {
-        if std::is_x86_feature_detected!("avx2") {
+        if crate::has_avx2() {
             while data.len() - offset >= 512 {
-                // SAFETY: AVX2 just detected at runtime.
+                // SAFETY: has_avx2() confirmed AVX2 (runtime or compile time).
                 let ks = unsafe { avx2::keystream8(key, counter.wrapping_add(block_index), nonce) };
                 xor(&mut data[offset..offset + 512], &ks);
                 offset += 512;
