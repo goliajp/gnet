@@ -11,7 +11,7 @@
 //! key powers `r .. r^4`; the tail and all other targets use the per-block
 //! path.
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 mod avx2;
 #[cfg(target_arch = "aarch64")]
 mod neon;
@@ -230,9 +230,9 @@ fn simd_bulk(r: &[u64; 5], acc: [u64; 5], full: &[u8]) -> ([u64; 5], usize) {
     }
     let consumed = groups * 64;
 
-    #[cfg(target_arch = "x86_64")]
-    if std::is_x86_feature_detected!("avx2") {
-        // SAFETY: AVX2 just detected at runtime.
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::has_avx2() {
+        // SAFETY: has_avx2() confirmed AVX2 (runtime or compile time).
         return (
             unsafe { avx2::accumulate(r, acc, &full[..consumed]) },
             consumed,
@@ -244,7 +244,7 @@ fn simd_bulk(r: &[u64; 5], acc: [u64; 5], full: &[u8]) -> ([u64; 5], usize) {
 
     #[cfg(not(target_arch = "aarch64"))]
     {
-        let _ = consumed;
+        let _ = (r, consumed);
         (acc, 0)
     }
 }

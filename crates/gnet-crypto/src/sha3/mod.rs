@@ -18,13 +18,17 @@ mod scalar;
 #[cfg(target_arch = "aarch64")]
 mod neon_x4;
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 pub(crate) mod avx2_x4;
 
 /// SHAKE128 rate in bytes (1600 − 2·128 = 1344 bits = 168 B). Shared by
 /// the per-arch 4-way fast paths plus the scalar fallback so callers
 /// can size their per-block buffers without pulling in a SIMD-only
 /// re-export.
+#[cfg(any(
+    target_arch = "aarch64",
+    all(target_arch = "x86_64", target_feature = "sse2")
+))]
 pub(crate) const SHAKE128_RATE: usize = 168;
 
 /// Streaming SHAKE128 4-way sponge, used by ML-KEM matrix sampling. Only
@@ -73,10 +77,10 @@ pub fn shake128_x4(seeds: [&[u8]; 4], outs: [&mut [u8]; 4]) {
     }
     #[cfg(not(target_arch = "aarch64"))]
     {
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
         {
-            if std::is_x86_feature_detected!("avx2") {
-                // SAFETY: AVX2 just runtime-detected.
+            if crate::has_avx2() {
+                // SAFETY: has_avx2() confirmed AVX2 (runtime or compile time).
                 unsafe {
                     avx2_x4::shake128_x4(seeds, outs);
                 }

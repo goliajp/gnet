@@ -62,10 +62,10 @@ pub fn ntt(r: &mut [i16; 256]) {
     {
         ntt_neon(r);
     }
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     {
-        if std::is_x86_feature_detected!("avx2") {
-            // SAFETY: AVX2 just runtime-detected.
+        if crate::has_avx2() {
+            // SAFETY: has_avx2() confirmed AVX2 (runtime or compile time).
             unsafe {
                 avx2::ntt_avx2(r);
             }
@@ -73,7 +73,10 @@ pub fn ntt(r: &mut [i16; 256]) {
         }
         ntt_scalar(r);
     }
-    #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+    #[cfg(not(any(
+        target_arch = "aarch64",
+        all(target_arch = "x86_64", target_feature = "sse2")
+    )))]
     {
         ntt_scalar(r);
     }
@@ -87,10 +90,10 @@ pub fn invntt(r: &mut [i16; 256]) {
     {
         invntt_neon(r);
     }
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     {
-        if std::is_x86_feature_detected!("avx2") {
-            // SAFETY: AVX2 just runtime-detected.
+        if crate::has_avx2() {
+            // SAFETY: has_avx2() confirmed AVX2 (runtime or compile time).
             unsafe {
                 avx2::invntt_avx2(r);
             }
@@ -98,7 +101,10 @@ pub fn invntt(r: &mut [i16; 256]) {
         }
         invntt_scalar(r);
     }
-    #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+    #[cfg(not(any(
+        target_arch = "aarch64",
+        all(target_arch = "x86_64", target_feature = "sse2")
+    )))]
     {
         invntt_scalar(r);
     }
@@ -158,7 +164,7 @@ mod neon;
 #[cfg(target_arch = "aarch64")]
 use neon::{invntt_neon, ntt_mul_into_neon, ntt_neon};
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 mod avx2;
 
 /// Multiply two degree-1 polynomials in `Z_q[X]/(X^2 - zeta)` (one NTT pair).
@@ -179,10 +185,10 @@ pub fn ntt_mul_into(a: &[i16; 256], b: &[i16; 256], r: &mut [i16; 256]) {
     {
         ntt_mul_into_neon(a, b, r);
     }
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     {
-        if std::is_x86_feature_detected!("avx2") {
-            // SAFETY: AVX2 just detected at runtime.
+        if crate::has_avx2() {
+            // SAFETY: has_avx2() confirmed AVX2 (runtime or compile time).
             unsafe {
                 avx2::ntt_mul_into_avx2(a, b, r);
             }
@@ -190,7 +196,10 @@ pub fn ntt_mul_into(a: &[i16; 256], b: &[i16; 256], r: &mut [i16; 256]) {
         }
         ntt_mul_into_scalar(a, b, r);
     }
-    #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+    #[cfg(not(any(
+        target_arch = "aarch64",
+        all(target_arch = "x86_64", target_feature = "sse2")
+    )))]
     {
         ntt_mul_into_scalar(a, b, r);
     }
@@ -276,7 +285,7 @@ mod tests {
     /// `ntt_neon_matches_scalar` for the aarch64 path. Skipped at runtime
     /// on x86_64 hosts without AVX2 (the dispatch falls back to scalar
     /// anyway, so there's nothing to verify against itself).
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     #[test]
     fn ntt_avx2_matches_scalar() {
         if !std::is_x86_feature_detected!("avx2") {
@@ -329,7 +338,7 @@ mod tests {
     /// lane-for-lane, for any inputs (after both operands have been brought
     /// to the NTT domain). Same contract as `ntt_mul_neon_matches_scalar`
     /// for the aarch64 path. Skipped at runtime on hosts without AVX2.
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     #[test]
     fn ntt_mul_avx2_matches_scalar() {
         if !std::is_x86_feature_detected!("avx2") {

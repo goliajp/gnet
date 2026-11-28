@@ -16,6 +16,8 @@ mod poly;
 mod sample;
 mod serialize;
 
+use alloc::vec::Vec;
+
 use crate::sha3::{sha3_256, sha3_512, shake256};
 
 /// Encapsulation key (public) length.

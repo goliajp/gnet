@@ -8,6 +8,11 @@ workspace version.
 
 ### Added
 
+- `std` feature (default). With `default-features = false` the crate builds
+  as `#![no_std]` + `alloc` (checked on `thumbv7em-none-eabihf`,
+  `x86_64-unknown-none`, `aarch64-unknown-none`); the AVX2 paths are then
+  picked at compile time from `target_feature` instead of by runtime
+  detection, and x86_64 SIMD is compiled only where SSE2 is available.
 - Extracted from `gnet` into a standalone zero-dependency cryptographic
   core, every primitive hand-written in pure Rust and validated against its
   published known-answer vectors: ChaCha20 + Poly1305 + the ChaCha20-Poly1305

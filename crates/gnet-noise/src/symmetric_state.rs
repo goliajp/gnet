@@ -2,6 +2,8 @@
 //! cipher (Noise Protocol Framework §5.2). HKDF over HMAC-BLAKE2s and the
 //! BLAKE2s transcript hash come from `gnet-crypto`.
 
+use alloc::vec::Vec;
+
 use crate::cipher_state::CipherState;
 use gnet_crypto::{blake2s, hkdf};
 

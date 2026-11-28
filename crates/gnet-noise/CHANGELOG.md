@@ -8,6 +8,8 @@ workspace version.
 
 ### Added
 
+- `std` feature (default, forwards to `gnet-crypto/std`). With
+  `default-features = false` the crate builds as `#![no_std]` + `alloc`.
 - Extracted from `gnet` into a standalone zero-dependency stone: the
   `Noise_IK_25519_ChaChaPoly_BLAKE2s` handshake (the pattern WireGuard uses),
   built bottom-up on the in-house `gnet-crypto` primitives — `cipher_state`

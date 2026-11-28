@@ -13,7 +13,7 @@ categories = ["config", "network-programming"]
 
 # only in-house path stones; no crates.io dependencies.
 [dependencies]
-gnet-crypto.workspace = true
+gnet-crypto = { workspace = true, features = ["std"] }
 gnet-hex.workspace = true
 
 [dev-dependencies]

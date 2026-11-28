@@ -34,7 +34,8 @@ members = [
 # internal dep edge through these declarations.
 gnet-config = { path = "crates/gnet-config", version = "1.0.0" }
 gnet-console-schema = { path = "crates/gnet-console-schema", version = "1.0.0" }
-gnet-crypto = { path = "crates/gnet-crypto", version = "1.0.0" }
+# no default features so gnet-noise can stay no_std; std consumers ask for "std"
+gnet-crypto = { path = "crates/gnet-crypto", version = "1.0.0", default-features = false }
 gnet-discover-schema = { path = "crates/gnet-discover-schema", version = "1.0.0" }
 gnet-hex = { path = "crates/gnet-hex", version = "1.0.0" }
 gnet-noise = { path = "crates/gnet-noise", version = "1.0.0" }

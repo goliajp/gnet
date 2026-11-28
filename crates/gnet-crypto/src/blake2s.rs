@@ -5,6 +5,8 @@
 //! configurable digest length (1..=32) and an optional key (1..=32 bytes,
 //! whose padded value forms the first compressed block). 0-dependency.
 
+use alloc::{vec, vec::Vec};
+
 /// Initialization vector (identical to the SHA-256 IV).
 const IV: [u32; 8] = [
     0x6a09_e667,

@@ -39,6 +39,9 @@ After message 2 both sides `Split()` into a pair of transport ciphers
 - **Ephemerals are injected** by the caller — this crate contains **no RNG**,
   which keeps it deterministic-testable. Supplying fresh, secret ephemeral
   keys (e.g. from a future `gnet-rand`/OS entropy) is the caller's job.
+- **`no_std`.** With `default-features = false` the crate is `#![no_std]`
+  and needs only `alloc`; the default `std` feature forwards to
+  `gnet-crypto/std` (runtime AVX2 detection on x86_64).
 - Modules: `cipher_state` (Noise §5.1), `symmetric_state` (§5.2),
   `handshake` (the IK initiator/responder state machines).
 
