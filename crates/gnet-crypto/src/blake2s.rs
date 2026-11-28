@@ -100,12 +100,19 @@ fn output_into(h: &[u32; 8], out: &mut [u8]) {
 ///   (then compressed as non-last) or `finalize_into` is called (then
 ///   compressed as last). Holding one block back is required because the
 ///   `last` flag only goes on the final compress.
+///
+/// The state is `Clone`: [`Hasher::new_keyed_prefix`] compresses the key
+/// block once, and each message then starts from a clone of that state.
+#[derive(Clone)]
 pub struct Hasher {
     h: [u32; 8],
     outlen: usize,
     t_done: u64,
     buf: [u8; 64],
     buf_len: usize,
+    /// the key block was compressed as non-last and no message byte has
+    /// followed yet; finalizing now would give a wrong digest
+    primed: bool,
 }
 
 impl Hasher {
@@ -129,6 +136,7 @@ impl Hasher {
             t_done: 0,
             buf: [0u8; 64],
             buf_len: 0,
+            primed: false,
         };
         if !key.is_empty() {
             // Stash the zero-padded key block as a pending full buf. It
@@ -140,12 +148,29 @@ impl Hasher {
         s
     }
 
+    /// Keyed BLAKE2s with the key block already compressed, to be cloned
+    /// once per message so the key block is not compressed again for each.
+    /// `key` must be 1..=32 bytes. A message absorbed from such a state must
+    /// not be empty (for an empty message the key block itself is the last
+    /// block); `finalize_into` panics if it is.
+    pub fn new_keyed_prefix(outlen: usize, key: &[u8]) -> Self {
+        assert!(!key.is_empty(), "a keyed prefix needs a key");
+        let mut s = Self::new_keyed(outlen, key);
+        s.t_done = 64;
+        let block = s.buf;
+        compress(&mut s.h, &block, s.t_done, false);
+        s.buf_len = 0;
+        s.primed = true;
+        s
+    }
+
     /// Absorb `data` into the running state.
     #[inline]
     pub fn update(&mut self, mut data: &[u8]) {
         if data.is_empty() {
             return;
         }
+        self.primed = false;
         // If we have a pending full buf, compress it as non-last (we know
         // more data is coming because `data.is_empty()` was checked above).
         if self.buf_len == 64 {
@@ -195,6 +220,10 @@ impl Hasher {
             out.len(),
             self.outlen,
             "finalize_into: out length must equal outlen"
+        );
+        assert!(
+            !self.primed,
+            "finalize_into: empty message after a keyed prefix"
         );
         // Last block: zero-pad the remainder of `buf`. Counter advances by
         // `buf_len` (which may be 0..=64; for a keyed-empty hash this is
@@ -280,6 +309,62 @@ mod tests {
             keyed(32, &key, b""),
             hex("48a8997da407876b3d79c0d92325ad3b89cbb754d86ab71aee047ad345fd2c49")
         );
+    }
+
+    /// Official BLAKE2s keyed KATs #1..#3: key = 00..1f, message = 00..n-1.
+    #[test]
+    fn blake2s_keyed_short_messages() {
+        let key: [u8; 32] = core::array::from_fn(|i| i as u8);
+        let want = [
+            "40d15fee7c328830166ac3f918650f807e7e01e177258cdc0a39b11f598066f1",
+            "6bb71300644cd3991b26ccd4d274acd1adeab8b1d7914546c1198bbe9fc9d803",
+            "1d220dbe2ee134661fdf6d9e74b41704710556f2f6e5a091b227697445dbea6b",
+        ];
+        for (n, w) in want.iter().enumerate() {
+            let msg: Vec<u8> = (0..=n as u8).collect();
+            assert_eq!(keyed(32, &key, &msg), hex(w), "kat #{}", n + 1);
+            let mut h = Hasher::new_keyed_prefix(32, &key).clone();
+            h.update(&msg);
+            let mut out = [0u8; 32];
+            h.finalize_into(&mut out);
+            assert_eq!(out.to_vec(), hex(w), "prefix kat #{}", n + 1);
+        }
+    }
+
+    /// A clone of a keyed prefix gives the same MAC as keyed mode from
+    /// scratch, for every key length, output length and message split.
+    #[test]
+    fn cloned_keyed_prefix_matches_keyed_mode() {
+        for keylen in [1usize, 16, 31, 32] {
+            let key: Vec<u8> = (0..keylen).map(|i| (i as u8) ^ 0x3c).collect();
+            for outlen in [16usize, 32] {
+                let prefix = Hasher::new_keyed_prefix(outlen, &key);
+                for len in [1usize, 16, 63, 64, 65, 128, 129, 1000] {
+                    let msg: Vec<u8> = (0..len).map(|i| (i as u8).wrapping_mul(13)).collect();
+                    for split in [0, 1, len / 2, len] {
+                        let mut h = prefix.clone();
+                        h.update(&msg[..split]);
+                        h.update(&msg[split..]);
+                        let mut got = vec![0u8; outlen];
+                        h.finalize_into(&mut got);
+                        assert_eq!(
+                            got,
+                            keyed(outlen, &key, &msg),
+                            "key {keylen} out {outlen} len {len} split {split}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "empty message after a keyed prefix")]
+    fn an_empty_message_after_a_keyed_prefix_panics() {
+        let mut out = [0u8; 32];
+        Hasher::new_keyed_prefix(32, &[1u8; 32])
+            .clone()
+            .finalize_into(&mut out);
     }
 
     /// A multi-block input (200 bytes) exercises the block loop + counter.
